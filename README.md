@@ -106,10 +106,10 @@ Open **Design** to change the look. Nothing in your text changes.
 
 - **Themes:** live previews of the current slide in every theme
 - **Style:**
-  - title and body font, chosen from 26 bundled faces, System or Helvetica
+  - title and body font, chosen from 28 faces (26 bundled, plus System and Helvetica)
   - size (S, M, L, XL)
   - type: contrast between title sizes, title weight, line spacing, title alignment, label style (caps, small caps or plain) and numbers (lining or old style)
-  - appearance
+  - appearance (light or dark)
   - title, body and background colors, set separately for light and dark: any Flexoki color, a pattern that changes every slide, or a custom color
   - header and footer slots, and a short title for `{title}`
   - aspect ratio
@@ -194,8 +194,13 @@ src/
   parser.ts     markdown script → slides (visible vs. notes, front matter)
   markdown.ts   the markdown dialect (markdown-it + iA Presenter extensions)
   render.ts     autolayout, slide DOM, fit-to-slide, scaling, activate() (what runs while presenting)
+  highlight.ts  syntax colors for code (a separate chunk, loaded when a fence has a language)
+  datatype.ts   inline charts {l:…} {b:…} {p:…} (the Datatype font in fonts/ draws them)
+  chart.ts      // chart: bar | line, a table drawn as SVG
   cycle.ts      // layout: cycle, the loop drawn as SVG
   web.ts        // web: addresses, embed links, the sandboxed frame
+  complete.ts   editor autocomplete (front matter, directives, languages, callouts)
+  guide.ts      the Markdown guide panel
   themes.ts     theme data → CSS custom properties
   typefaces.ts  the bundled font library (fonts.ts imports the files)
   flexoki.ts    the Flexoki palette, patterns and swatches

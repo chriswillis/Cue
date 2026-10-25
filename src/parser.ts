@@ -282,7 +282,12 @@ function toSettings(values: Record<string, string>): Settings {
   return s;
 }
 
-/** Only values that differ from the theme are written, so files stay tidy. */
+/**
+ * theme, appearance and aspect are always written; everything else only when
+ * set, so files stay tidy. Only the keys Cue knows come out: a key it doesn't
+ * know (user metadata, or a setting from a newer build) is dropped when the
+ * Design panel rewrites the block. See "Known risks" in docs/ARCHITECTURE.md.
+ */
 export function serializeFrontMatter(s: Settings): string {
   const lines = [`theme: ${s.theme}`, `appearance: ${s.appearance}`, `aspect: ${s.aspect}`];
   if (s.titleFont) lines.push(`title-font: ${s.titleFont}`);

@@ -14,6 +14,11 @@
  *          migrate)
  *   decks  one record per deck, keyed by id (see the Deck interface)
  * Bump the version in db() and handle it in onupgradeneeded if you add a store.
+ * Deck records have no version field: only ever add optional fields, never
+ * rename or remove one, so an older build can still open a newer library.
+ * Other tabs close their connection on versionchange, so an upgrade isn't
+ * blocked by a Cue tab left open; if something else blocks it, open() rejects
+ * instead of hanging.
  */
 const DB = 'cue';
 const STORE = 'kv';
@@ -29,10 +34,23 @@ function db(): Promise<IDBDatabase> {
       if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE);
       if (!d.objectStoreNames.contains(DECKS)) d.createObjectStore(DECKS, { keyPath: 'id' });
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const d = req.result;
+      // Another tab is upgrading the database: let go, and reconnect on the next call.
+      d.onversionchange = () => {
+        d.close();
+        dbPromise = null;
+      };
+      resolve(d);
+    };
     req.onerror = () => {
       dbPromise = null;
       reject(req.error);
+    };
+    // An old connection somewhere won't close: fail now rather than wait forever.
+    req.onblocked = () => {
+      dbPromise = null;
+      reject(new Error('Cue is open in another tab that is blocking a storage upgrade'));
     };
   });
   return dbPromise;
@@ -63,6 +81,14 @@ export async function kvSet(key: string, value: unknown): Promise<void> {
     await request(STORE, 'readwrite', (s) => s.put(value, key));
   } catch {
     /* storage unavailable (private mode) — editing still works */
+  }
+}
+
+export async function kvDel(key: string): Promise<void> {
+  try {
+    await request(STORE, 'readwrite', (s) => s.delete(key));
+  } catch {
+    /* same as kvSet */
   }
 }
 

@@ -40,7 +40,7 @@ import { renderSlide, fit, mount, renderNotes, numberSections, sectionList, isAg
 import { Inspector } from './inspector';
 import { Guide } from './guide';
 import { injectThemeCSS, getTheme } from './themes';
-import { FileStore, kvGet, kvSet, download, listDecks, getDeck, putDeck, deleteDeck, newDeckId, persistStorage, type Deck, type Draft } from './storage';
+import { FileStore, kvGet, kvSet, kvDel, download, listDecks, getDeck, putDeck, deleteDeck, newDeckId, persistStorage, type Deck, type Draft } from './storage';
 import { Stage } from './present';
 import { bootPresenter, channelName, type Msg } from './presenter';
 import { icons } from './icons';
@@ -63,7 +63,50 @@ const SHARED_KEY = 'cue.shared';
 if (location.hash.startsWith('#presenter')) {
   bootPresenter();
 } else {
-  boot();
+  boot().catch(bootFailed);
+}
+
+/**
+ * boot() threw before the editor existed (storage refused to open, a corrupt
+ * record…). Say so instead of leaving an empty shell, and keep the way to
+ * a copy of the decks open: it only needs the library, not the editor.
+ */
+function bootFailed(err: unknown) {
+  console.error(err);
+  const app = document.getElementById('app')!;
+  const box = document.createElement('div');
+  box.className = 'boot-error';
+  box.setAttribute('role', 'alert');
+  const h = document.createElement('h1');
+  h.textContent = 'Cue couldn’t start';
+  const p = document.createElement('p');
+  p.textContent = `${err instanceof Error ? err.message : String(err)}. Reload to try again, or close other Cue tabs first.`;
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = 'Download all decks';
+  b.onclick = () => downloadLibrary().catch((e) => (p.textContent = `Couldn’t read the library: ${e instanceof Error ? e.message : e}`));
+  box.append(h, p, b);
+  app.replaceChildren(box);
+}
+
+/**
+ * Every library deck as a zip of .md files (the menu's "Download all decks",
+ * and the way out when Cue can't start). Returns how many it packed.
+ */
+async function downloadLibrary(): Promise<number> {
+  const decks = await listDecks();
+  if (!decks.length) return 0;
+  const used = new Set<string>();
+  const entries = decks.map((d) => {
+    const base = deckLabel(d).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/^[.\s]+/, '').trim().slice(0, 100) || 'Untitled';
+    let name = `${base}.md`;
+    for (let n = 2; used.has(name.toLowerCase()); n++) name = `${base} ${n}.md`;
+    used.add(name.toLowerCase());
+    return { name, text: d.text, date: new Date(d.savedAt) };
+  });
+  const day = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD
+  download(`Cue decks ${day}.zip`, zip(entries));
+  return decks.length;
 }
 
 const SAMPLE_NAME = 'Welcome to Cue.md';
@@ -86,6 +129,9 @@ async function loadStartDeck(): Promise<Deck | null> {
     const deck: Deck = { id: newDeckId(), name: d.name || 'Untitled.md', text: d.text, createdAt: at, savedAt: at, handle };
     if (await putDeck(deck)) migrated.push(deck);
   }
+  // Done with the old keys. Without this, emptying the library would bring the
+  // old draft back on the next load.
+  await Promise.all(['draft', 'draft-previous', 'handle'].map(kvDel));
   if (!migrated.length) return null;
   const first = migrated.sort((a, b) => b.savedAt - a.savedAt)[0];
   await kvSet('current-deck', first.id);
@@ -557,7 +603,13 @@ async function boot() {
       markSharedEdits();
       return;
     }
+    const target = deck?.id ?? null;
+    const handle = files.handle;
     const stored = await persistCurrent(text);
+    // The deck changed while the library write was in flight (Recent, New,
+    // Open): this text belongs to the old deck, so don't write it to the new file.
+    if (target !== null && deck?.id !== target) return;
+    if (files.handle !== handle) return;
     if (files.handle && (await files.canWriteSilently())) {
       try {
         await files.write(text);
@@ -844,22 +896,12 @@ async function boot() {
    */
   async function downloadAll() {
     await flushSave();
-    const decks = await listDecks();
-    if (!decks.length) {
+    const n = await downloadLibrary();
+    if (!n) {
       toast('There are no saved decks yet.');
       return;
     }
-    const used = new Set<string>();
-    const entries = decks.map((d) => {
-      const base = deckLabel(d).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/^[.\s]+/, '').trim().slice(0, 100) || 'Untitled';
-      let name = `${base}.md`;
-      for (let n = 2; used.has(name.toLowerCase()); n++) name = `${base} ${n}.md`;
-      used.add(name.toLowerCase());
-      return { name, text: d.text, date: new Date(d.savedAt) };
-    });
-    const day = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD
-    download(`Cue decks ${day}.zip`, zip(entries));
-    toast(`Downloaded ${decks.length} ${decks.length === 1 ? 'deck' : 'decks'}`);
+    toast(`Downloaded ${n} ${n === 1 ? 'deck' : 'decks'}`);
   }
 
   function doPrint() {
@@ -1188,7 +1230,7 @@ function shellHTML(): string {
         <div class="alpha-pop" role="dialog" aria-label="About this alpha" hidden>
           <p><strong>Cue is early.</strong> Your decks are saved in this browser (menu → Recent) and to any .md file you save. To keep a copy of everything, use menu → Download all decks. Things may change.</p><p>On iPhone and iPad, add Cue to your Home Screen so Safari keeps your decks.</p>
         </div>
-        <div class="doc-name"><button class="doc-name-text" data-act="rename" title="Rename presentation">Untitled</button><input class="doc-name-input" type="text" aria-label="Presentation name" spellcheck="false" maxlength="120" hidden /><span class="doc-status"></span></div>
+        <div class="doc-name"><button class="doc-name-text" data-act="rename" title="Rename presentation">Untitled</button><input class="doc-name-input" type="text" aria-label="Presentation name" spellcheck="false" maxlength="120" hidden /><span class="doc-status" role="status" aria-live="polite"></span></div>
         <div class="shared-pill" hidden>
           <span>Shared deck</span>
           <button data-act="save-as" title="Save this deck as your own file">Save a copy</button>

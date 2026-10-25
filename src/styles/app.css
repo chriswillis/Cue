@@ -770,6 +770,30 @@ svg.ph { fill: currentColor; stroke: none; }
 }
 .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
 .toast.has-action { display: flex; align-items: center; gap: 14px; padding-right: 8px; }
+
+/* ---------- Boot failure (main.ts bootFailed) ---------- */
+
+.boot-error {
+  max-width: 440px;
+  margin: 18vh auto 0;
+  padding: 0 24px;
+  color: var(--ui-fg);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.boot-error h1 { font-size: 20px; font-weight: 600; margin: 0 0 8px; }
+.boot-error p { margin: 0 0 18px; color: var(--ui-muted); }
+.boot-error button {
+  padding: 8px 14px;
+  border: 1px solid var(--ui-line);
+  border-radius: 8px;
+  background: var(--ui-accent);
+  color: white;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
 .toast.has-action.is-on { pointer-events: auto; }
 .toast-action {
   border: 0;
