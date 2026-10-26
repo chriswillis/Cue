@@ -32,15 +32,12 @@ import { defaultKeymap, history, historyKeymap, indentMore, indentLess, insertNe
 import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { HighlightStyle, syntaxHighlighting, indentUnit } from '@codemirror/language';
 import { tags as t } from '@lezer/highlight';
-import { parse, type ParsedDoc } from './parser';
+import type { ParsedDoc } from './parser';
 import { slideVars } from './badges';
 import { completion } from './complete';
+import { parsedField } from './parsed-field';
 
-/** The parsed deck lives in editor state so it's always in sync with the text. */
-export const parsedField = StateField.define<ParsedDoc>({
-  create: (state) => parse(state.doc.toString()),
-  update: (value, tr) => (tr.docChanged ? parse(tr.state.doc.toString()) : value),
-});
+export { parsedField };
 
 /** Which slides are too full to fit even at the smallest type step. */
 const setOverflow = StateEffect.define<number[]>();

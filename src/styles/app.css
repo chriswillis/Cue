@@ -1009,6 +1009,7 @@ svg.ph { fill: currentColor; stroke: none; }
 .editor .cm-tooltip-autocomplete > ul > li { padding: 5px 10px !important; border-radius: 6px; color: var(--ui-fg); }
 .editor .cm-tooltip-autocomplete > ul > li[aria-selected] { background: var(--ui-accent); color: #fff; }
 .editor .cm-completionDetail { margin-left: 1em; font-style: normal; color: var(--ui-muted); }
+.editor .cm-tooltip-autocomplete > ul > completion-section { padding: 8px 10px 3px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ui-muted); }
 .editor .cm-tooltip-autocomplete > ul > li[aria-selected] .cm-completionDetail { color: oklch(1 0 0 / 0.8); }
 .editor .cm-completionMatchedText { text-decoration: none; font-weight: 700; }
 

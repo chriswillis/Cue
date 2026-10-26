@@ -5,10 +5,11 @@
  *
  * Examples use real tabs (\t) for on-slide lines, exactly as people type them.
  * TO ADD AN EXAMPLE: add an entry to GUIDE; `code` is what gets inserted.
+ * The same list is the editor's slash menu (type / on an empty line; complete.ts).
  */
 import { icons } from './icons';
 
-interface Example {
+export interface Example {
   title: string;
   hint?: string;
   code: string;
@@ -83,6 +84,9 @@ const GUIDE: { group: string; items: Example[] }[] = [
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!);
 /** Tabs show as ⇥ in the examples, like the editor's tab marks. */
+/** Every example with its group, for the slash menu. */
+export const GUIDE_ITEMS: (Example & { group: string })[] = GUIDE.flatMap((g) => g.items.map((it) => ({ ...it, group: g.group })));
+
 const show = (code: string) => esc(code).replace(/^\t/gm, '<span class="g-tab">⇥</span>');
 
 /**

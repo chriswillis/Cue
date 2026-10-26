@@ -151,7 +151,7 @@ activate(slide, {
 | Where | Keys |
 | --- | --- |
 | Editor window (`main.ts`) | ⌘S save · ⌘⇧S save as · ⌘O open · ⌘↵ Stage · ⌘⇧↵ presenter window · ⌘P print · ⌘⌥1 / 2 / 3 write / split / slides · Esc closes the menu and the Design panel. Double-click a thumbnail, the preview or an overview card to present from that slide. |
-| Editor text (`editor.ts`) | Tab / Shift-Tab indent · Enter keeps the tab (and drops a tab-only line). |
+| Editor text (`editor.ts`, `complete.ts`) | Tab / Shift-Tab indent · Enter keeps the tab (and drops a tab-only line) · `/` on an empty line opens the guide's examples · Ctrl-Space opens suggestions anywhere they apply. |
 | Stage (`present.ts`) | → ↓ PageDown Space Enter n j l next · ← ↑ PageUp Backspace p k h Shift-Space previous · Home / End · Esc closes (or lowers the web shield first) · I lifts the web shield · f toggles fullscreen. Clicking the left 30% of the stage goes back, elsewhere forward. |
 | Presenter window (`presenter.ts`) | Arrows, PageUp/Down, Space, Enter, Backspace, Home, End. Buttons: pause and reset the timer, A− / A+ notes size. |
 
@@ -245,7 +245,8 @@ Before publishing, the workflow runs a **smoke test** (`npm run smoke`, `scripts
 | `src/cycle.ts` | `// layout: cycle`: the loop's geometry in slide pixels, drawn as SVG, with HTML labels around it. |
 | `src/web.ts` | `// web:`: which addresses are allowed (https only, no credentials), embed rewrites for YouTube, Vimeo, Loom, Figma and Google Slides, the sandboxed frame (same-origin pages get no `allow-same-origin`). |
 | `src/vendor.d.ts` | Declares `__APP_VERSION__`, `__APP_COMMIT__` and the untyped markdown-it plugins. |
-| `src/complete.ts` | Editor autocomplete: front matter, `//` directives, fence languages, callouts. |
+| `src/complete.ts` | Editor autocomplete: the slash menu (`/` on an empty line lists the guide's examples), front matter keys and values, `//` directives ranked by the slide at the cursor, timer words, focus steps, fence languages, callouts, image paths, inline charts. |
+| `src/parsed-field.ts` | `parsedField`: the parsed deck as CodeMirror state, read by `editor.ts` (line colors) and `complete.ts` (slide-aware suggestions). |
 | `src/guide.ts` | The Markdown guide panel, with examples that insert at the cursor. |
 | `src/themes.ts` | Every theme as data, compiled to CSS variables. |
 | `src/typefaces.ts`, `src/fonts.ts` | Bundled fonts and their best weights. |
@@ -276,9 +277,9 @@ Before publishing, the workflow runs a **smoke test** (`npm run smoke`, `scripts
 
 **Add a deck setting.** Add it to `Settings` and the defaults in `parser.ts`, read and write it in `toSettings()` and `serializeFrontMatter()`, use it in `render.ts`, add a control in `inspector.ts`, and add the key (and its values) to `FM_KEYS` / `FM_VALUES` in `complete.ts`. Settings change every cache key, so no `renderKey()` change is needed.
 
-**Add markdown syntax.** Add a markdown-it plugin or rule in `markdown.ts`, and style its output in `slide.css`. Add an example to `guide.ts`, and a suggestion to `complete.ts` if it has something to remember.
+**Add markdown syntax.** Add a markdown-it plugin or rule in `markdown.ts`, and style its output in `slide.css`. Add an example to `guide.ts` (it appears in the guide panel and the slash menu at once), and a suggestion to `complete.ts` if it has something to remember.
 
-**Add a slide directive** (like `// timer:`). Add a regex next to `RE_LAYOUT` in `parser.ts`, store it on `SlideSource`, add it to `renderKey()` in `parser.ts` (the cache key `main.ts` and `inspector.ts` both use, or edits to it won't re-render), and use it in `renderSlide()`. If it moves while presenting, start it in `activate()`. Add it to `DIRECTIVES` in `complete.ts` and an example to `guide.ts`.
+**Add a slide directive** (like `// timer:`). Add a regex next to `RE_LAYOUT` in `parser.ts`, store it on `SlideSource`, add it to `renderKey()` in `parser.ts` (the cache key `main.ts` and `inspector.ts` both use, or edits to it won't re-render), and use it in `renderSlide()`. If it moves while presenting, start it in `activate()`. Add it to `DIRECTIVES` in `complete.ts` (with a `fits` test if it only makes sense for some slides, so it ranks first there) and an example to `guide.ts`.
 
 **Add a code language.** `npm install @lezer/<language>`, then add its fence names to `PARSERS` in `highlight.ts` and to `LANGS` in `complete.ts`.
 
