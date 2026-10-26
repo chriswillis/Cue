@@ -868,6 +868,24 @@ async function boot() {
     await persistCurrent(r.text);
     setStatus(files.handle ? 'Saved' : 'Opened · edits are saved in this browser');
   }
+  /**
+   * "Save a copy" on a shared deck: keep it in this browser's library, under
+   * the sender's name, and let autosave take over. No file dialog and no
+   * download; ⌘S / Save as… still write a file afterwards.
+   */
+  async function keepSharedCopy() {
+    if (!sharedMode) return;
+    const text = view.state.doc.toString();
+    leaveSharedMode();
+    files.forget();
+    files.name = shared?.name ?? 'Untitled.md';
+    setDocName();
+    syncAutoName();
+    const ok = await persistCurrent(text);
+    refreshRecent();
+    setStatus(ok ? 'Saved in browser' : 'Couldn’t save in this browser');
+    toast(ok ? `Saved ${stripExt(files.name)} to Recent` : 'Couldn’t save in this browser');
+  }
   async function doSave(as = false) {
     const text = view.state.doc.toString();
     const r = as ? await files.saveAs(text) : await files.save(text);
@@ -982,7 +1000,8 @@ async function boot() {
         break;
       case 'save-as':
         closeMenu();
-        doSave(true);
+        if (sharedMode && btn?.closest('.shared-pill')) keepSharedCopy();
+        else doSave(true);
         break;
       case 'download':
         closeMenu();
@@ -1233,7 +1252,7 @@ function shellHTML(): string {
         <div class="doc-name"><button class="doc-name-text" data-act="rename" title="Rename presentation">Untitled</button><input class="doc-name-input" type="text" aria-label="Presentation name" spellcheck="false" maxlength="120" hidden /><span class="doc-status" role="status" aria-live="polite"></span></div>
         <div class="shared-pill" hidden>
           <span>Shared deck</span>
-          <button data-act="save-as" title="Save this deck as your own file">Save a copy</button>
+          <button data-act="save-as" title="Keep this deck in your browser">Save a copy</button>
           <button data-act="leave-shared" aria-label="Close the shared deck and open your own">${icons.close}</button>
         </div>
         <div class="menu" role="menu" hidden>

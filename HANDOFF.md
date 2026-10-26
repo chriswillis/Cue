@@ -133,7 +133,7 @@ npm run smoke      # opens dist/ in headless Chrome and checks it works
 **Sharing**
 
 - Deflate, then AES-GCM-256, then base64url in the URL fragment. The key travels in the link, or you set a password (PBKDF2, 600k iterations).
-- Opening a link puts the app in shared mode; nothing is saved until "Save a copy".
+- Opening a link puts the app in shared mode; nothing is saved until **Save a copy**, which keeps the deck in this browser's library under the sender's name (no file dialog, no download) and hands it to autosave. ⌘S / Save as… write a file after that, as for any deck. (Until 2026-10-26 the pill's button ran Save as…, so Chrome opened a file picker and Safari downloaded the `.md` before anything reached Recent.)
 - After it opens, the fragment is removed from the address bar and the deck is kept in `sessionStorage` (`cue.shared`, this tab only) so reloads keep it, edits included. Edits highlight "Save a copy"; closing the shared deck (×) or leaving the page with edits asks first.
 
 **Presenting**
@@ -166,6 +166,7 @@ npm run smoke      # opens dist/ in headless Chrome and checks it works
 - **Zurich's one headline size uses `!important`** on every heading, so a heading that isn't a title (the big number, cycle labels) needs its own `!important` override at the end of slide.css.
 - **The presenter channel id is per page load, not in `sessionStorage`.** Duplicating a tab copies its sessionStorage, which would bring the cross-talk back. A reload sends `bye` (on `pagehide`), which closes the old presenter window anyway.
 - **An autosave can finish after you've switched decks** (2026-10-25). `persistCurrent` awaits IndexedDB; if Recent or Open changed the deck meanwhile, the file write that follows would have gone to the new deck's file with the old text. `autosave()` now remembers the deck id and file handle it started with and stops if either changed.
+- **The view tabs float over the bar** (2026-10-26). `.views` is absolutely centered, so anything in `.bar-left` that reaches the middle sits under it and can't be clicked: the "Save a copy" button was covered on a 1440 px screen. `.bar-left` now stops at `calc(50% - 104px)`; the name and status truncate, the shared pill doesn't shrink. Anything new on the left has to fit in that half.
 - **Bumping the IndexedDB version with Cue open in two tabs** (2026-10-25). The second tab's connection used to block the upgrade forever and the app never booted. `db()` now closes on `versionchange` and rejects on `blocked`, so the worst case is the error page, not a hang.
 
 ## 7. Next up
@@ -260,6 +261,7 @@ A review of HANDOFF and ARCHITECTURE against the code, then edits on Chris's Mac
 - **`src/main.ts`:** `boot().catch(bootFailed)` shows "Cue couldn't start" with a working Download all decks button (`downloadLibrary()`, now shared with the menu); the legacy `draft`/`draft-previous`/`handle` keys are deleted after migration; `autosave()` won't write to a file if the deck or handle changed while the library write was in flight; `.doc-status` is a polite live region.
 - **`src/parser.ts`:** the `serializeFrontMatter` comment says what is actually written.
 - **`src/styles/app.css`:** `.boot-error` styles; autocomplete section headers.
+- **Save a copy** (2026-10-26): `keepSharedCopy()` in `main.ts`; the pill's button routes there, the menu's Save as… still writes a file. Fixed the bar layout that hid the button (see Gotchas). Tested in headless Chromium at 1200, 1440 and 1800 px: a shared link → Save a copy → deck in the library, no download, edits autosaved across a reload.
 - **Autocomplete round** (same day): `src/complete.ts` rewritten with the slash menu, slide-aware directive ranking and the missing values (see Features → Editor). `src/parsed-field.ts` now holds `parsedField` so `complete.ts` can read the parse without importing `editor.ts` (which imports `complete.ts`); `editor.ts` re-exports it. `guide.ts` exports `GUIDE_ITEMS`. Tested in headless Chromium by typing each trigger and reading the list; `tsc`, build and `npm run smoke` pass.
 - **Tested** in the cloud container: `tsc`, build and `npm run smoke` pass; the error page was exercised by removing `BroadcastChannel` before load (screenshot checked). Not tested on Chris's Mac or in Safari.
 

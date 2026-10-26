@@ -120,8 +120,13 @@ code { font-family: var(--font-editor); font-size: 0.92em; }
   z-index: 10;
 }
 .bar-left, .bar-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.bar-left { position: relative; }
+/* The view tabs are centered over the bar, so the left group must end before
+   them (they're about 184 px wide): the name and status give way, the shared
+   pill never does. */
+.bar-left { position: relative; max-width: calc(50% - 104px); }
 .doc-name { display: flex; align-items: center; gap: 10px; min-width: 0; padding-left: 4px; }
+.doc-name-text { flex: 1 1 auto; min-width: 5ch; }
+.shared-pill { flex: none; }
 .doc-name-text,
 .doc-name-input {
   height: 28px;
@@ -151,7 +156,7 @@ code { font-family: var(--font-editor); font-size: 0.92em; }
   outline: none;
 }
 .doc-name-text[hidden], .doc-name-input[hidden] { display: none; }
-.doc-status { font-size: 12px; color: var(--ui-muted); white-space: nowrap; }
+.doc-status { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--ui-muted); white-space: nowrap; }
 .views { position: absolute; left: 50%; transform: translateX(-50%); }
 @media (max-width: 980px) { .doc-status { display: none; } }
 
