@@ -254,6 +254,7 @@ async function boot() {
   // Re-measure once web fonts arrive, since metrics change.
   document.fonts?.addEventListener?.('loadingdone', () => {
     cache.clear();
+    inspector?.invalidateThumbs();
     scheduleRender(30);
   });
 

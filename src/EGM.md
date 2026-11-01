@@ -119,7 +119,8 @@ For diagrams of the data flow, see [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.m
   must be cleared (as on highlighter-ready and fonts `loadingdone`). The
   Design panel keeps a second cache of theme thumbnails keyed on
   `[renderKey, aspect, short, deckTitle, sections]`; `invalidateThumbs()`
-  clears it on highlighter-ready (not on font load).
+  clears it on highlighter-ready and on fonts `loadingdone`, like the main
+  cache.
 - Agenda slides render after the others because they read `sectionList()` of
   the non-agenda slides.
 - Slides are laid out at a fixed 1920px logical width and scaled with CSS
