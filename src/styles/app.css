@@ -435,6 +435,8 @@ svg.ph { fill: currentColor; stroke: none; }
 .editor .cm-editor.cm-focused { outline: none; }
 .editor .cm-scroller {
   font-family: var(--font-editor);
+  /* Plex Mono ships 400/500/600 only: the body's 450 would snap to 500 here */
+  font-weight: 400;
   font-size: 16.5px;
   line-height: 1.78;
   overflow-y: auto;
@@ -493,6 +495,34 @@ svg.ph { fill: currentColor; stroke: none; }
   background: linear-gradient(var(--ui-line), var(--ui-line)) 0 50% / 100% 1px no-repeat;
 }
 .cm-l-sep > * { background: var(--ui-bg); }
+
+/*
+ * Chips (editor.ts): on-slide text sits on a translucent fill of its slide's
+ * color, with the text in a deeper (light) or paler (dark) tint of the same
+ * hue. The fill is translucent so the selection and active line show through.
+ * Negative margins cancel the padding, so the text doesn't move; `clone`
+ * gives each wrapped line its own rounded chip.
+ */
+.editor {
+  --chip-fill: 13%;   /* how much slide color in the fill */
+  --chip-ink: 58%;    /* how much slide color in the text (rest is --ed-text) */
+}
+@media (prefers-color-scheme: dark) {
+  .editor { --chip-fill: 17%; --chip-ink: 50%; }
+}
+.cm-chip {
+  padding: 0.14em 0.3em;
+  margin: 0 -0.3em;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--slide) var(--chip-fill), transparent);
+  color: color-mix(in oklab, var(--slide) var(--chip-ink), var(--ed-text));
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.cm-l-heading .cm-chip { font-weight: 600; }
+.cm-chip-mark { color: color-mix(in oklab, var(--slide) 50%, var(--ed-note)); font-weight: 400; }
+.cm-chip-url,
+.cm-chip-url * { color: color-mix(in oklab, var(--slide) 30%, var(--ed-note)) !important; font-weight: 400; }
 
 /* Slide number badge on the first written line of every slide */
 .cm-l-badge::after {

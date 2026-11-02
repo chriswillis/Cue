@@ -94,6 +94,35 @@ class TabMark extends WidgetType {
 }
 const tabMark = Decoration.replace({ widget: new TabMark() });
 
+/*
+ * Chips: the text of an on-slide line sits on a soft fill of its slide's
+ * color (like a highlighter), so on-slide text reads as one thing and notes
+ * as another. Inside the chip the markdown marker (#, -, 1., >) is quieter
+ * than the words; an image's (url) sits outside it, muted. Styles: app.css,
+ * "Chips".
+ */
+const chip = Decoration.mark({ class: 'cm-chip' });
+const chipMark = Decoration.mark({ class: 'cm-chip-mark' });
+const chipUrl = Decoration.mark({ class: 'cm-chip-url' });
+/** Roles that get a chip (code keeps its own look). */
+const CHIPPED = new Set(['heading', 'visible', 'image']);
+const LEAD_MARK = /^(#{1,6} |[-*+] |\d+[.)] |> )/;
+const IMAGE_URL = /\]\(([^)]*)\)/g;
+
+function addChip(builder: RangeSetBuilder<Decoration>, from: number, text: string, image: boolean): void {
+  const urls = [...text.matchAll(IMAGE_URL)];
+  // An image's chip covers ![alt] only; its (url) stays outside, muted.
+  const end = image && urls.length ? urls[0].index! + 1 : text.trimEnd().length;
+  if (end === 0) return;
+  builder.add(from, from + end, chip);
+  const lead = LEAD_MARK.exec(text);
+  if (lead) builder.add(from, from + lead[1].length - 1, chipMark);
+  for (const m of urls) {
+    const start = from + m.index! + 1; // the ( … )
+    builder.add(start, start + m[0].length - 1, chipUrl);
+  }
+}
+
 /** Walks every line once and decides its classes, badge, color and tab mark. */
 function buildDecorations(state: EditorState): DecorationSet {
   const parsed = state.field(parsedField);
@@ -132,7 +161,9 @@ function buildDecorations(state: EditorState): DecorationSet {
     }
     attrs.class = cls.trim();
     builder.add(line.from, line.from, Decoration.line({ attributes: attrs }));
-    if (tabbed && ON_SLIDE.has(role)) builder.add(line.from, line.from + 1, tabMark);
+    const lead = tabbed && ON_SLIDE.has(role) ? 1 : 0;
+    if (lead) builder.add(line.from, line.from + 1, tabMark);
+    if (CHIPPED.has(role)) addChip(builder, line.from + lead, line.text.slice(lead), role === 'image');
   }
   return builder.finish();
 }
@@ -201,7 +232,9 @@ export function createEditor(parent: HTMLElement, text: string, hooks: EditorHoo
     EditorView.lineWrapping,
     EditorState.tabSize.of(4),
     indentUnit.of('\t'),
-    markdown({ base: markdownLanguage }),
+    // No setext headings: in Cue `---` always starts a slide, so the note
+    // line above it shouldn't be drawn as a bold heading.
+    markdown({ base: markdownLanguage, extensions: [{ remove: ['SetextHeading'] }] }),
     syntaxHighlighting(highlight),
     placeholder('# Start with a title\n\nThen write what you want to say…'),
     keymap.of([
