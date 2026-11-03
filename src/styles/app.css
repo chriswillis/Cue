@@ -854,7 +854,7 @@ svg.ph { fill: currentColor; stroke: none; }
 .stage-highlight { fill: #ECCB60; stroke: none; opacity: 0.42; mix-blend-mode: multiply; } /* Flexoki yellow-200; group opacity avoids dark seams in rich text. */
 .stage-annotations { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
 .stage-annotations path { fill: none; stroke: #D14D41; /* Flexoki bright red (red-400) */ stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px #000) drop-shadow(0 0 5px #0008); }
-.stage[data-appearance="dark"] .stage-highlight { mix-blend-mode: screen; }
+.stage[data-appearance="dark"] .stage-highlight { fill: #AD8301; opacity: 0.55; mix-blend-mode: screen; } /* Flexoki yellow-600 keeps light text crisp. */
 .stage-layer { position: absolute; inset: 0; transition: opacity 240ms ease; }
 .stage-layer.is-entering { opacity: 0; }
 .stage-hud {
