@@ -177,7 +177,7 @@ Every push to `main` builds the app and publishes it to GitHub Pages (`.github/w
 
 ## Presenting
 
-- **Present** (`⌘↵`): fullscreen. Use the arrows, space or a click to move, and `Esc` to exit.
+- **Present** (`⌘↵`): fullscreen. Use the arrow keys, Enter or a click to move, and `Esc` to exit. Start a drag on text to highlight it in translucent Flexoki yellow; start on an image or background to draw a Flexoki bright red arrow. The tool stays the same throughout the drag. Hold `Shift` while starting a drag to draw an arrow anywhere. Click normally to navigate. Highlights and arrows stay until you press `Space` (or `C`), use Clear annotations, or change slides. `Esc` clears annotations first, then exits. Annotations are temporary and are not saved to the deck.
   - Count-ups, rolling digits and timers run only here and in the presenter window. Everywhere else (the preview, thumbnails, print) shows the final numbers and a full ring. With "reduce motion" turned on in your system settings, numbers don't animate.
   - On a web page slide, press `I` to use the page (click, scroll, type), and click beside it to get back to your slides. Until you press `I`, clicks and keys move the slides. Some sites refuse to be shown inside another page; the slide then offers "Open in new tab".
   - Web pages load in a sandbox and aren't told which deck they're on. In a deck opened from a shared link, each page asks before it loads.

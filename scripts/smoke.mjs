@@ -161,6 +161,102 @@ try {
     await page.keyboard.press('Escape');
   });
 
+  await check('presentation arrows preserve clicks and clear with navigation', async () => {
+    await page.locator('button[data-act="play"]').click();
+    await page.locator('.stage:not([hidden])').waitFor({ timeout: TIMEOUT });
+    // Let the fullscreen viewport settle before drawing.
+    await page.waitForTimeout(300);
+    const count = page.locator('.hud-count');
+    const before = await count.innerText();
+    const arrows = page.locator('.stage-annotations path');
+    const drag = async () => {
+      await page.mouse.move(25, 25);
+      await page.mouse.down();
+      await page.mouse.move(650, 400, { steps: 12 });
+      await page.mouse.up();
+    };
+    await drag();
+    if (await arrows.count() !== 1) throw new Error('drag did not leave an arrow');
+    if (await count.innerText() !== before) throw new Error('drag advanced the slide');
+    await drag();
+    if (await arrows.count() !== 2) throw new Error('second arrow was not retained');
+    await page.keyboard.press('Space');
+    if (await arrows.count()) throw new Error('Space did not clear annotations');
+    if (await count.innerText() !== before) throw new Error('Space advanced the slide');
+    await page.keyboard.press('Space');
+    if (await count.innerText() !== before) throw new Error('Space without annotations advanced the slide');
+    await drag();
+    await page.locator('.stage [data-act="clear"]').click();
+    if (await arrows.count()) throw new Error('clear control did not clear arrows');
+    if (await count.innerText() !== before) throw new Error('clear control advanced slide');
+    await drag();
+    await page.mouse.click(700, 450);
+    if (await count.innerText() === before) throw new Error('normal click did not advance');
+    if (await arrows.count()) throw new Error('slide navigation left arrows behind');
+    await drag();
+    await page.locator('.stage [data-act="close"]').click();
+    await page.locator('button[data-act="play"]').click();
+    if (await arrows.count()) throw new Error('reopening retained old arrows');
+    await page.keyboard.press('Escape');
+  });
+
+  await check('text drags highlight, background drags draw arrows, Space clears both', async () => {
+    const editor = page.locator('.cm-content');
+    await editor.click();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.insertText('# Highlight **the important idea**\n\n\tStart with the idea you want people to remember. Highlight a passage as you speak, including **bold words** and *emphasis*, then continue across the next line without switching tools. The yellow ink should follow the text and leave the space between lines clear.\n\n---\n\n# Next slide');
+    await page.locator('.strip-list .thumb h1').filter({ hasText: 'Highlight' }).waitFor();
+    await page.locator('button[data-act="play"]').click();
+    await page.waitForTimeout(300);
+    const count = page.locator('.hud-count');
+    await page.keyboard.press('Home');
+    const before = await count.innerText();
+    const highlights = page.locator('.stage-highlight rect');
+    const arrows = page.locator('.stage-annotations path');
+    const endpoints = async (selector) => page.locator(selector).evaluate((element) => {
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      while (walker.nextNode()) if (walker.currentNode.textContent.trim()) nodes.push(walker.currentNode);
+      const point = (node, offset) => {
+        const range = document.createRange();
+        range.setStart(node, offset);
+        range.setEnd(node, offset + 1);
+        const r = range.getBoundingClientRect();
+        return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+      };
+      return { start: point(nodes[0], 0), end: point(nodes.at(-1), nodes.at(-1).length - 1) };
+    });
+    const drag = async (start, end) => {
+      await page.mouse.move(start.x, start.y);
+      await page.mouse.down();
+      await page.mouse.move(end.x, end.y, { steps: 12 });
+      await page.mouse.up();
+    };
+    const heading = await endpoints('.stage-layer:last-child h1');
+    await drag(heading.start, heading.end);
+    if (!await highlights.count() || await arrows.count()) throw new Error('text drag did not choose highlighter');
+    if (await count.innerText() !== before) throw new Error('highlight advanced the slide');
+    await page.keyboard.press('Space');
+    const paragraph = await endpoints('.stage-layer:last-child .slide p');
+    await drag(paragraph.end, paragraph.start);
+    const rows = await highlights.evaluateAll((rects) => new Set(rects.map((r) => Math.round(Number(r.getAttribute('y'))))).size);
+    if (rows < 2) throw new Error('reverse highlight did not follow wrapped text');
+    await drag({ x: 25, y: 25 }, heading.start);
+    if (await arrows.count() !== 1) throw new Error('background drag switched tools when crossing text');
+    await page.keyboard.down('Shift');
+    await drag(heading.start, { x: 80, y: 80 });
+    await page.keyboard.up('Shift');
+    if (await arrows.count() !== 2) throw new Error('Shift-drag on text did not draw an arrow');
+    await page.screenshot({ path: '/tmp/cue-highlighter.png' });
+    await page.keyboard.press('Space');
+    if (await highlights.count() || await arrows.count()) throw new Error('Space did not clear both annotation types');
+    if (await count.innerText() !== before) throw new Error('Space advanced the slide');
+    // A click on text remains ordinary slide navigation.
+    await page.mouse.click(heading.end.x, heading.end.y);
+    if (await count.innerText() === before) throw new Error('text click did not navigate');
+    await page.keyboard.press('Escape');
+  });
+
   // Let late errors (fonts, debounced renders and saves) surface
   await page.waitForTimeout(1000);
 } finally {

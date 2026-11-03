@@ -1030,8 +1030,8 @@ async function boot() {
         if (btn.classList.contains('is-armed')) confirmDelete(btn, btn.dataset.id);
         else armDelete(btn);
         break;
-      case 'alpha':
-        toggleAlpha();
+      case 'beta':
+        toggleBeta();
         break;
       case 'credit':
         closeMenu(); // the link itself opens the repository in a new tab
@@ -1059,21 +1059,21 @@ async function boot() {
     if (!m.hidden) refreshRecent();
     $('[data-act="menu"]').setAttribute('aria-expanded', String(!m.hidden));
   }
-  function toggleAlpha(force?: boolean) {
-    const pop = $('.alpha-pop');
+  function toggleBeta(force?: boolean) {
+    const pop = $('.beta-pop');
     const open = force ?? pop.hidden;
     pop.hidden = !open;
-    $('[data-act="alpha"]').setAttribute('aria-expanded', String(open));
+    $('[data-act="beta"]').setAttribute('aria-expanded', String(open));
     if (open) closeMenu();
   }
   document.addEventListener('pointerdown', (e) => {
     const t = e.target as HTMLElement;
-    if (!$('.alpha-pop').hidden && !t.closest('.alpha-pop, [data-act="alpha"]')) toggleAlpha(false);
+    if (!$('.beta-pop').hidden && !t.closest('.beta-pop, [data-act="beta"]')) toggleBeta(false);
     // Clicking anywhere outside the menu closes it (the toast's Undo included)
     if (!$('.menu').hidden && !t.closest('.menu, [data-act="menu"], .toast')) closeMenu();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !$('.alpha-pop').hidden) toggleAlpha(false);
+    if (e.key === 'Escape' && !$('.beta-pop').hidden) toggleBeta(false);
   });
 
   function closeMenu() {
@@ -1225,11 +1225,11 @@ function toast(msg: string, action?: { label: string; run: () => void }) {
   toastTimer = window.setTimeout(() => t!.classList.remove('is-on'), action ? 6000 : 2400);
 }
 
-/** `Cue 0.1.0 · a1b2c3d`, linking to the exact commit that's running. */
+/** `Cue 0.5 · a1b2c3d`, linking to the exact commit that's running. */
 function versionHTML(): string {
   // Kept inside the function: boot() runs before module-level constants below it exist
   const REPO = 'https://github.com/chriswillis/Cue';
-  const v = `Cue ${__APP_VERSION__}`;
+  const v = `Cue ${__APP_VERSION__.replace(/\.0$/, '')}`;
   if (!__APP_COMMIT__) return `<div class="menu-version">${v}</div>`;
   return `<a class="menu-version" data-act="credit" href="${REPO}/commit/${__APP_COMMIT__}" target="_blank" rel="noopener" title="See this version on GitHub">${v} · <span>${__APP_COMMIT__}</span></a>`;
 }
@@ -1246,9 +1246,9 @@ function shellHTML(): string {
     <header class="bar">
       <div class="bar-left">
         <button class="icon-btn" data-act="menu" aria-label="File menu" aria-haspopup="menu" aria-expanded="false">${icons.menu}</button>
-        <button class="alpha-pill" data-act="alpha" aria-haspopup="dialog" aria-expanded="false" title="Cue is in alpha">Alpha</button>
-        <div class="alpha-pop" role="dialog" aria-label="About this alpha" hidden>
-          <p><strong>Cue is early.</strong> Your decks are saved in this browser (menu → Recent) and to any .md file you save. To keep a copy of everything, use menu → Download all decks. Things may change.</p><p>On iPhone and iPad, add Cue to your Home Screen so Safari keeps your decks.</p>
+        <button class="beta-pill" data-act="beta" aria-haspopup="dialog" aria-expanded="false" title="Cue is in beta">Beta</button>
+        <div class="beta-pop" role="dialog" aria-label="About this beta" hidden>
+          <p><strong>Cue is in beta.</strong> Your decks are saved in this browser (menu → Recent) and to any .md file you save. To keep a copy of everything, use menu → Download all decks. Things may change.</p><p>On iPhone and iPad, add Cue to your Home Screen so Safari keeps your decks.</p>
         </div>
         <div class="doc-name"><button class="doc-name-text" data-act="rename" title="Rename presentation">Untitled</button><input class="doc-name-input" type="text" aria-label="Presentation name" spellcheck="false" maxlength="120" hidden /><span class="doc-status" role="status" aria-live="polite"></span></div>
         <div class="shared-pill" hidden>
