@@ -32,7 +32,7 @@ npm run build      # static site in dist/, deploy anywhere
 | `// timer: 5:00` | A countdown that runs while you present. Add `ring` or `bar` to show it running down, `next` to move on at zero; `// timer: until 14:45` counts down to a clock time |
 | `// count` or `// count: roll` | Big numbers count up (or roll like an odometer) when the slide comes up |
 | `// number: ring` or `// number: bar` | Draws a big percentage as a meter |
-| `// web: https://…` | A live web page on the slide, loaded when you present |
+| `// web: https://…` | A live web page on the slide, loaded when you present. `http://localhost` and `http://127.0.0.1` also work, for a demo on your own computer |
 | `// focus: 2` | Keeps step 2 bright and fades the rest (cycles, columns, timelines, agendas); `2,4` or `2-4` also work |
 
 The **Markdown guide** (the ? button) has an example of each; click one to insert it. It opens on its own when you start a new deck. The editor suggests front matter keys and values, `//` directives, code languages and callout types as you type. A slide with too much to fit gets an orange ring on its number.

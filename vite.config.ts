@@ -29,8 +29,9 @@ const CSP = [
   "img-src 'self' https: data: blob:",
   "font-src 'self' data:",
   "connect-src 'self'",
-  // `// web:` slides frame https pages (sandboxed, and only while presenting)
-  "frame-src https:",
+  // `// web:` slides frame https pages (sandboxed, and only while presenting),
+  // plus a demo running on the presenter's own computer
+  "frame-src https: http://localhost:* http://127.0.0.1:*",
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",

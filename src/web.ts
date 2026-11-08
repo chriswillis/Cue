@@ -7,6 +7,10 @@
  *
  * Shared decks carry other people's markdown, so a page from a shared link
  * waits for a click ("Load example.com") before it loads anything.
+ *
+ * Addresses are https only, with one exception: http://localhost and
+ * http://127.0.0.1, for a demo running on the presenter's own computer.
+ * Browsers treat loopback as secure, so it isn't mixed content.
  */
 
 export interface WebTarget {
@@ -23,7 +27,13 @@ export interface WebTarget {
   isolate: boolean;
 }
 
-/** Returns null for anything that isn't a plain https page on another site. */
+/** A demo running on this computer: http is allowed for these hosts only. */
+const LOOPBACK = /^(localhost|127\.0\.0\.1)$/;
+export function isLoopback(u: URL): boolean {
+  return u.protocol === 'http:' && LOOPBACK.test(u.hostname);
+}
+
+/** Returns null for anything that isn't a plain https page on another site, or a page on this computer. */
 export function webTarget(raw: string): WebTarget | null {
   let u: URL;
   try {
@@ -31,8 +41,10 @@ export function webTarget(raw: string): WebTarget | null {
   } catch {
     return null;
   }
-  if (u.protocol !== 'https:' || u.username || u.password) return null;
-  const host = u.hostname.replace(/^www\./, '');
+  const local = isLoopback(u);
+  if ((u.protocol !== 'https:' && !local) || u.username || u.password) return null;
+  // A local demo keeps its port in the label: 127.0.0.1:8000
+  const host = local ? u.host : u.hostname.replace(/^www\./, '');
   const isolate = typeof location !== 'undefined' && u.origin === location.origin;
   return { src: embedURL(u), url: u.href, host, isolate };
 }
@@ -70,7 +82,9 @@ export function webFrame(src: string, host: string, isolate = false): HTMLIFrame
   // A page on Cue's own site keeps the sandbox's opaque origin instead: with allow-same-origin
   // it would share Cue's storage and could lift its own sandbox.
   f.setAttribute('sandbox', isolate ? 'allow-scripts allow-forms allow-popups allow-presentation' : 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation');
-  f.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture; encrypted-media');
+  // A page on this computer also needs the browser's local network permission (Chrome asks once)
+  const local = isLoopback(new URL(src));
+  f.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture; encrypted-media' + (local ? '; local-network-access' : ''));
   // No referrer, except where a player refuses to play without one (YouTube): then only Cue's address, never the deck
   f.referrerPolicy = /(^|\.)youtube-nocookie\.com$/.test(new URL(src).hostname) ? 'strict-origin' : 'no-referrer';
   f.loading = 'eager';

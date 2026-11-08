@@ -628,7 +628,7 @@ export function renderSlide(src: SlideSource, opts: RenderOptions): HTMLElement 
         card.append(host, note, open);
       } else {
         host.textContent = 'No page to show';
-        note.textContent = 'Use a full address starting with https://';
+        note.textContent = 'Use a full address starting with https://, or http://localhost for a demo on this computer';
         card.append(host, note);
       }
       frame.appendChild(card);

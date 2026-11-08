@@ -243,7 +243,7 @@ Before publishing, the workflow runs a **smoke test** (`npm run smoke`, `scripts
 | `src/datatype.ts` | Inline charts (`{l:…}`, `{b:…}`, `{p:…}`): the syntax, its screen reader label, and stripping charts from plain-text titles. The markdown rule is in `markdown.ts`; the Datatype font draws them (`src/fonts/`, `.s-dt` in `slide.css`). |
 | `src/chart.ts` | `// chart: bar` / `line` (`column` = bar): a slide's table drawn as SVG. Needs at least 3 rows; up to 4 series; each bar carries a native `<title>` tooltip. |
 | `src/cycle.ts` | `// layout: cycle`: the loop's geometry in slide pixels, drawn as SVG, with HTML labels around it. |
-| `src/web.ts` | `// web:`: which addresses are allowed (https only, no credentials), embed rewrites for YouTube, Vimeo, Loom, Figma and Google Slides, the sandboxed frame (same-origin pages get no `allow-same-origin`). |
+| `src/web.ts` | `// web:`: which addresses are allowed (https only, plus http://localhost and http://127.0.0.1 for a demo on this computer, no credentials), embed rewrites for YouTube, Vimeo, Loom, Figma and Google Slides, the sandboxed frame (same-origin pages get no `allow-same-origin`). |
 | `src/vendor.d.ts` | Declares `__APP_VERSION__`, `__APP_COMMIT__` and the untyped markdown-it plugins. |
 | `src/complete.ts` | Editor autocomplete: the slash menu (`/` on an empty line lists the guide's examples), front matter keys and values, `//` directives ranked by the slide at the cursor, timer words, focus steps, fence languages, callouts, image paths, inline charts. |
 | `src/parsed-field.ts` | `parsedField`: the parsed deck as CodeMirror state, read by `editor.ts` (line colors) and `complete.ts` (slide-aware suggestions). |
