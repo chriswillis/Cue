@@ -90,8 +90,9 @@ For diagrams of the data flow, see [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.m
   (`handle`, `name`, `use`, `open`, `save`, `saveAs`, `write`, `rename`,
   `forget`, `canWriteSilently`, `legacyHandle`), `download(name, content, type)`, `Deck`, `Draft`.
 - `share.ts`: `encodeDeck`, `decodeDeck`, `parseShareFragment`, `compress`,
-  `decompress`, `toBase64Url`, `fromBase64Url`, `linkLevel`, `shareSupported`,
-  `ShareError`, `SharedDeck`, `ParsedLink`, `EncodeResult`, `LengthLevel`,
+  `decompress`, `toBase64Url`, `fromBase64Url`, `linkLevel`, `linkFit`, `shareSupported`,
+  `ShareError`, `SharedDeck`, `ParsedLink`, `EncodeResult`, `LengthLevel`, `FitLevel`, `LinkFit`,
+  `LINK_LIMITS` (text message 918 / 1,530, email 2,000 / 8,192, link 2 M),
   `PBKDF2_ITERATIONS = 600_000`, `MAX_DECK_BYTES = 20 MB`.
 - `share-ui.ts`: `class ShareDialog` (`open`, `close`, `toggle`), `ShareHost`, `shareBaseURL()`,
   `askPassword(error?)`, `showLinkError(msg)`.

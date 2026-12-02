@@ -1,4 +1,4 @@
-import { encodeDeck, linkLevel, shareSupported, PBKDF2_ITERATIONS, type SharedDeck } from './share';
+import { encodeDeck, linkFit, linkLevel, shareSupported, LINK_LIMITS, PBKDF2_ITERATIONS, type FitLevel, type SharedDeck } from './share';
 import { icons } from './icons';
 
 /**
@@ -14,10 +14,23 @@ export interface ShareHost {
 const fmtBytes = (n: number) => (n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);
 const fmtNum = (n: number) => n.toLocaleString();
 
+/* The limits behind these lines are LINK_LIMITS in share.ts. */
+const SMS_TEXT: Record<FitLevel, string> = {
+  ok: 'Text message: fits. Anything you type around the link counts toward the same limit.',
+  risky: 'Text message: likely to arrive, but it needs 7 to 10 SMS parts and some carriers stop sooner. Test it first.',
+  no: 'Text message: too long for SMS. Chat apps that send over the internet usually take longer links.',
+};
+
+const EMAIL_TEXT: Record<FitLevel, string> = {
+  ok: 'Email: short enough for every mail app.',
+  risky: 'Email: fine in current mail apps. Older Outlook for Windows cuts links off at 2,084 characters.',
+  no: 'Email: too long. Send the .md file instead.',
+};
+
 const LEVEL_TEXT = {
-  ok: 'Short enough for email, chat and text messages.',
-  long: 'This is a long link. Some email, Slack and SMS apps cut links this long, so test it first or send the .md file.',
-  'too-long': 'Too long for most email and chat apps. It still opens when pasted into a browser. To send it, download the .md file instead.',
+  ok: '',
+  long: '',
+  'too-long': 'The link still opens when pasted into a browser. To send the deck, download the .md file instead.',
   max: 'Too long for a link. Download the .md file and send that instead.',
 } as const;
 
@@ -62,6 +75,7 @@ export class ShareDialog {
       </div>
       <div class="sp-meter" aria-hidden="true"><span></span></div>
       <div class="sp-meta"></div>
+      <ul class="sp-fit" hidden><li class="sp-sms"></li><li class="sp-email"></li></ul>
       <p class="sp-note"></p>
       <p class="sp-local" hidden>This link points to <strong>${location.host || 'a local file'}</strong>, so it only opens on this computer. Host the app (<code>npm run build</code>) to share with others.</p>
       <p class="sp-images" hidden>Images are linked by address, not embedded. People can only see them if the images are online.</p>
@@ -160,6 +174,7 @@ export class ShareDialog {
       this.q('.sp-meta').textContent = '';
       this.q('.sp-note').textContent = '';
       this.meter(0, 'ok');
+      this.fit(null);
       return;
     }
     this.setPending(usePw ? 'Encrypting…' : 'Creating link…');
@@ -179,9 +194,11 @@ export class ShareDialog {
       this.q('.sp-meta').textContent = `${fmtNum(url.length)} characters · ${fmtBytes(res.rawBytes)} compressed to ${fmtBytes(res.compressedBytes)}${usePw ? ` · PBKDF2 ×${fmtNum(PBKDF2_ITERATIONS)}` : ''}`;
       this.q('.sp-note').textContent = LEVEL_TEXT[level];
       this.meter(url.length, level);
+      this.fit(level === 'max' ? null : url.length);
     } catch (e) {
       if (id !== this.seq) return;
       this.setPending('');
+      this.fit(null);
       this.q('.sp-note').textContent = (e as Error).message;
     }
   }
@@ -189,10 +206,24 @@ export class ShareDialog {
   private meter(length: number, level: string): void {
     const bar = this.q('.sp-meter');
     bar.dataset.level = level;
-    // Full bar = 8,000 characters, roughly where chat and email apps give up
-    const pct = Math.min(100, (length / 8000) * 100);
+    // Full bar = the longest link current mail apps accept
+    const pct = Math.min(100, (length / LINK_LIMITS.mailMost) * 100);
     (bar.firstElementChild as HTMLElement).style.width = `${pct}%`;
     this.q('.sp-note').dataset.level = level;
+  }
+
+  /** The two verdicts under the meter: does the link survive a text message, and an email. */
+  private fit(length: number | null): void {
+    this.q('.sp-fit').hidden = length === null;
+    if (length === null) return;
+    const fit = linkFit(length);
+    const set = (sel: string, level: FitLevel, text: string) => {
+      const item = this.q(sel);
+      item.dataset.level = level;
+      item.textContent = text;
+    };
+    set('.sp-sms', fit.sms, SMS_TEXT[fit.sms]);
+    set('.sp-email', fit.email, EMAIL_TEXT[fit.email]);
   }
 
   private async copy(): Promise<void> {

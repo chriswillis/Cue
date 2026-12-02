@@ -231,12 +231,39 @@ export async function decodeDeck(link: ParsedLink, password?: string): Promise<S
 /* Link length guidance                                                 */
 /* ------------------------------------------------------------------ */
 
+/**
+ * How long a link can be and still arrive whole.
+ *  - Text message: an SMS travels in parts of 153 characters. Six parts (918)
+ *    is the usual safe ceiling, and about ten parts (1,530) is the most
+ *    networks carry. Every character in a share link is in the plain SMS
+ *    alphabet, so one character costs one.
+ *  - Email: older Outlook for Windows cuts a link at 2,084 characters, current
+ *    builds at 8,192.
+ *  - Browsers give up at around 2 million.
+ */
+export const LINK_LIMITS = { smsSafe: 918, smsMost: 1530, mailSafe: 2000, mailMost: 8192, max: 2_000_000 } as const;
+
+export type FitLevel = 'ok' | 'risky' | 'no';
+
+export interface LinkFit {
+  sms: FitLevel;
+  email: FitLevel;
+}
+
+/** Whether a link of this length survives a text message, and an email. */
+export function linkFit(length: number): LinkFit {
+  return {
+    sms: length <= LINK_LIMITS.smsSafe ? 'ok' : length <= LINK_LIMITS.smsMost ? 'risky' : 'no',
+    email: length <= LINK_LIMITS.mailSafe ? 'ok' : length <= LINK_LIMITS.mailMost ? 'risky' : 'no',
+  };
+}
+
 export type LengthLevel = 'ok' | 'long' | 'too-long' | 'max';
 
-/** Where links start to break: chat and mail apps (~2k–8k), browsers (~2M). */
+/** One verdict for the meter: fine everywhere, fine in some places, too long to send, too long to make. */
 export function linkLevel(length: number): LengthLevel {
-  if (length <= 2000) return 'ok';
-  if (length <= 8000) return 'long';
-  if (length <= 2_000_000) return 'too-long';
+  if (length <= LINK_LIMITS.smsSafe) return 'ok';
+  if (length <= LINK_LIMITS.mailMost) return 'long';
+  if (length <= LINK_LIMITS.max) return 'too-long';
   return 'max';
 }

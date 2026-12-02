@@ -167,7 +167,7 @@ Opening a link starts the deck in a **shared** state. Edits stay in that tab, an
 
 Once the deck opens, Cue removes the `#…` part from the address bar, so the key isn't left on screen or in a copied URL, and keeps the deck for that tab only, so a reload doesn't lose it. Leaving the page with unsaved edits asks first. This can't remove the link from browser history or from anywhere it was already sent.
 
-**Link length:** Markdown compresses about 2.5–3.5×, so a link runs about 0.4–0.6 characters per byte of markdown. Under about 2,000 characters a link works in most email, chat and SMS apps. Between 2,000 and 8,000 the dialog warns that some apps may cut it short. Above 8,000 it suggests sending the `.md` file instead, and it won't make links over 2 MB. Links that expand to more than 20 MB are refused when opened.
+**Link length:** Markdown compresses about 2.5–3.5×, so a link runs about 0.4–0.6 characters per byte of markdown. The dialog gives two verdicts. **Text message:** a link up to 918 characters fits (six SMS parts of 153), up to 1,530 usually arrives but some carriers stop sooner, and anything longer is too long for SMS. **Email:** up to 2,000 characters is safe in every mail app, up to 8,192 works in current ones (older Outlook for Windows cuts links at 2,084), and above that it suggests sending the `.md` file instead. It won't make links over 2 MB. Links that expand to more than 20 MB are refused when opened.
 
 A link only works for other people if the app is hosted somewhere they can reach. Links made on `localhost` only open on your own computer.
 
